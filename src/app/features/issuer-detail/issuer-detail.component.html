@@ -1,0 +1,232 @@
+<div class="detail-container">
+  <!-- Breadcrumb -->
+  @if (breadcrumbs.length) {
+    <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+      @for (crumb of breadcrumbs; track crumb.label; let last = $last) {
+        @if (!last) {
+          <a [routerLink]="crumb.routerLink" class="breadcrumb-link">
+            @if (crumb.icon) {
+              <i [class]="crumb.icon" aria-hidden="true"></i>
+            }
+            {{ crumb.label }}
+          </a>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+        } @else {
+          <span class="breadcrumb-current" aria-current="page">{{ crumb.label }}</span>
+        }
+      }
+    </nav>
+  }
+
+  <!-- Loading Skeletons -->
+  @if (loading$ | async) {
+    <div class="skeleton-layout" aria-busy="true" aria-label="Loading issuer detail">
+      <div class="overview-skeleton">
+        <p-skeleton width="40%" height="2rem" styleClass="mb-3" />
+        <p-skeleton width="60%" height="1rem" styleClass="mb-2" />
+        <p-skeleton width="30%" height="1rem" />
+      </div>
+      @for (i of [1, 2, 3]; track i) {
+        <div class="card-skeleton">
+          <p-skeleton width="100%" height="180px" />
+        </div>
+      }
+    </div>
+  }
+
+  @if (detail && !(loading$ | async)) {
+    <div class="detail-layout">
+      <!-- Action Bar -->
+      <div class="action-bar">
+        <button
+          pButton
+          icon="pi pi-arrow-left"
+          label="Back to Dashboard"
+          class="p-button-text p-button-secondary"
+          (click)="goBack()"
+          aria-label="Navigate back to Dashboard"
+        ></button>
+        <button
+          pButton
+          icon="pi pi-comment"
+          label="Submit Feedback"
+          class="p-button-primary"
+          (click)="goToFeedback()"
+          [attr.aria-label]="'Submit feedback for ' + detail.issuer.name"
+        ></button>
+      </div>
+
+      <!-- SECTION 1: Overview -->
+      <p-card styleClass="overview-card">
+        <div class="overview-body">
+          <div class="overview-name-meta">
+            <h2 class="issuer-title">{{ detail.issuer.name }}</h2>
+            <div class="issuer-meta">
+              <span class="meta-item">
+                <i class="pi pi-building" aria-hidden="true"></i>
+                {{ detail.issuer.industry }}
+              </span>
+              <span class="meta-item">
+                <i class="pi pi-map-marker" aria-hidden="true"></i>
+                {{ detail.issuer.country }}
+              </span>
+              <span class="meta-item">
+                <i class="pi pi-calendar" aria-hidden="true"></i>
+                Updated {{ issuerViewModel?.formattedLastUpdated }}
+              </span>
+            </div>
+          </div>
+          <div class="rating-overview">
+            <div class="rating-display">
+              <span class="rating-label">Current Rating</span>
+              <span
+                class="rating-value"
+                [ngClass]="issuerViewModel?.ratingBadgeClass"
+                [attr.aria-label]="'Rating: ' + detail.issuer.rating"
+              >
+                {{ detail.issuer.rating }}
+              </span>
+            </div>
+            <div class="outlook-display">
+              <span class="rating-label">Outlook</span>
+              <p-tag
+                [value]="detail.issuer.outlook"
+                [severity]="issuerViewModel?.outlookSeverity"
+                styleClass="outlook-tag"
+              />
+            </div>
+          </div>
+        </div>
+      </p-card>
+
+      <!-- SECTION 2: Rating History -->
+      <p-card header="Rating History" styleClass="section-card">
+        <p-timeline
+          [value]="detail.ratingHistory"
+          layout="vertical"
+          align="left"
+          styleClass="rating-timeline"
+        >
+          <ng-template pTemplate="marker" let-event>
+            <span
+              class="timeline-marker"
+              [ngClass]="'action-' + event.action.toLowerCase()"
+              [attr.aria-label]="event.action"
+            >
+              <i
+                [class]="
+                  'pi ' +
+                  (event.action === 'Upgrade'
+                    ? 'pi-arrow-up'
+                    : event.action === 'Downgrade'
+                      ? 'pi-arrow-down'
+                      : 'pi-check')
+                "
+                aria-hidden="true"
+              ></i>
+            </span>
+          </ng-template>
+          <ng-template pTemplate="content" let-event>
+            <div class="timeline-event">
+              <div class="event-header">
+                <span class="event-date">{{ event.date | date: 'MMM d, yyyy' }}</span>
+                <p-tag
+                  [value]="event.action"
+                  [severity]="getRatingActionSeverity(event.action)"
+                  styleClass="event-action-tag"
+                />
+                <span class="event-rating">{{ event.rating }}</span>
+              </div>
+              <p class="event-rationale">{{ event.rationale }}</p>
+            </div>
+          </ng-template>
+        </p-timeline>
+      </p-card>
+
+      <!-- SECTION 3: Key Drivers -->
+      <p-card header="Key Rating Drivers" styleClass="section-card">
+        <div class="drivers-grid">
+          @for (group of driverGroups; track group.category) {
+            <div class="driver-category">
+              <h4 class="category-title">
+                <i [class]="'pi ' + driverCategoryIcons[group.category]" aria-hidden="true"></i>
+                {{ group.category }}
+              </h4>
+              @for (driver of group.drivers; track driver.id) {
+                <div class="driver-card" [ngClass]="'impact-' + driver.impact.toLowerCase()">
+                  <div class="driver-header">
+                    <span class="driver-title">{{ driver.title }}</span>
+                    <p-tag
+                      [value]="driver.impact"
+                      [severity]="getDriverImpactSeverity(driver.impact)"
+                      styleClass="impact-tag"
+                    />
+                  </div>
+                  <p class="driver-desc">{{ driver.description }}</p>
+                  <div class="driver-score">
+                    <span class="score-label">Score: {{ driver.score }}/100</span>
+                    <p-progressBar
+                      [value]="driver.score"
+                      [showValue]="false"
+                      styleClass="driver-progress"
+                      [attr.aria-label]="driver.title + ' score: ' + driver.score + ' out of 100'"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </p-card>
+
+      <!-- SECTION 4: AI Insights -->
+      <p-card styleClass="ai-card section-card">
+        <div class="ai-card-header">
+          <h3 class="ai-title">
+            <i class="pi pi-sparkles" aria-hidden="true"></i>
+            AI-Generated Insights
+          </h3>
+          <div class="ai-meta">
+            <span class="confidence-badge" [ngClass]="getConfidenceClass()">
+              {{ getConfidencePercent() }}% Confidence
+            </span>
+            <span class="generated-at">
+              Generated {{ detail.aiInsight.generatedAt | date: 'MMM d, yyyy HH:mm' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="ai-summary" role="region" aria-label="AI generated credit analysis">
+          <p>{{ detail.aiInsight.summary }}</p>
+        </div>
+
+        <p-divider />
+
+        <div class="confidence-row">
+          <span class="conf-label">Model Confidence</span>
+          <p-progressBar
+            [value]="getConfidencePercent()"
+            [showValue]="true"
+            styleClass="confidence-bar"
+            [attr.aria-label]="'AI confidence: ' + getConfidencePercent() + '%'"
+          />
+        </div>
+
+        <p class="ai-disclaimer">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          AI-generated summary is for analyst reference only and does not constitute an official
+          Moody's rating opinion.
+        </p>
+      </p-card>
+    </div>
+  }
+
+  <!-- Not found -->
+  @if (!detail && !(loading$ | async)) {
+    <div class="not-found-state" role="status">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <h3>Issuer not found</h3>
+      <button pButton label="Back to Dashboard" icon="pi pi-home" (click)="goBack()"></button>
+    </div>
+  }
+</div>

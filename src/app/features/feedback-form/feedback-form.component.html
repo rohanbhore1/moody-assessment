@@ -1,0 +1,444 @@
+<p-toast position="top-right" />
+
+<div class="feedback-container">
+  <!-- Header -->
+  <div class="feedback-header">
+    <button
+      pButton
+      icon="pi pi-arrow-left"
+      class="p-button-text p-button-secondary"
+      (click)="cancel()"
+      aria-label="Cancel and go back"
+    ></button>
+    <div class="header-info">
+      <h1 class="feedback-title">Submit Analyst Feedback</h1>
+      @if (issuerName) {
+        <p class="issuer-context">
+          <i class="pi pi-building" aria-hidden="true"></i>
+          {{ issuerName }}
+        </p>
+      }
+    </div>
+  </div>
+
+  <!-- Step indicator -->
+  <div class="step-indicator" role="navigation" aria-label="Form progress">
+    @for (label of stepLabels; track label; let i = $index) {
+      <div
+        class="step-item"
+        [class.active]="activeStep === i"
+        [class.completed]="activeStep > i"
+        [class.clickable]="i < activeStep"
+        (click)="goToStep(i)"
+        (keydown.enter)="goToStep(i)"
+        [tabindex]="i < activeStep ? 0 : -1"
+        [attr.aria-current]="activeStep === i ? 'step' : null"
+        [attr.aria-label]="
+          'Step ' +
+          (i + 1) +
+          ': ' +
+          label +
+          (activeStep > i ? ', completed' : activeStep === i ? ', current' : '')
+        "
+        role="button"
+      >
+        <div class="step-circle">
+          @if (activeStep > i) {
+            <i class="pi pi-check" aria-hidden="true"></i>
+          } @else {
+            {{ i + 1 }}
+          }
+        </div>
+        <span class="step-label">{{ label }}</span>
+      </div>
+      @if (i < stepLabels.length - 1) {
+        <div class="step-connector" [class.completed]="activeStep > i"></div>
+      }
+    }
+  </div>
+
+  <!-- STEP 1: Analyst Info -->
+  @if (activeStep === 0) {
+    <p-card header="Analyst Information" styleClass="step-card">
+      <form [formGroup]="step1Form" novalidate>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="analystName" class="field-label required">Full Name</label>
+            <input
+              id="analystName"
+              pInputText
+              formControlName="analystName"
+              placeholder="Jane Doe"
+              class="w-full"
+              autocomplete="name"
+              [class.p-invalid]="fieldError(step1Form, 'analystName')"
+              aria-required="true"
+            />
+            @if (fieldError(step1Form, 'analystName'); as err) {
+              <small class="field-error" role="alert">{{ err }}</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="analystEmail" class="field-label required">Email Address</label>
+            <input
+              id="analystEmail"
+              pInputText
+              formControlName="analystEmail"
+              type="email"
+              placeholder="jane.doe@moodys.com"
+              class="w-full"
+              autocomplete="email"
+              [class.p-invalid]="fieldError(step1Form, 'analystEmail')"
+              aria-required="true"
+            />
+            @if (fieldError(step1Form, 'analystEmail'); as err) {
+              <small class="field-error" role="alert">{{ err }}</small>
+            }
+          </div>
+
+          <div class="form-field form-field-full">
+            <label for="role" class="field-label required">Role</label>
+            <p-select
+              inputId="role"
+              formControlName="role"
+              [options]="roles"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select your role"
+              styleClass="w-full"
+              [class.p-invalid]="fieldError(step1Form, 'role')"
+              aria-required="true"
+            />
+            @if (fieldError(step1Form, 'role'); as err) {
+              <small class="field-error" role="alert">{{ err }}</small>
+            }
+          </div>
+
+          <div class="form-field form-field-full">
+            <label for="organization" class="field-label">
+              Organization <span class="optional-tag">(optional)</span>
+            </label>
+            <input
+              id="organization"
+              pInputText
+              formControlName="organization"
+              placeholder="Your firm or institution"
+              class="w-full"
+              autocomplete="organization"
+            />
+          </div>
+        </div>
+      </form>
+    </p-card>
+  }
+
+  <!-- STEP 2: Rating Feedback -->
+  @if (activeStep === 1) {
+    <p-card header="Rating Feedback" styleClass="step-card">
+      <form [formGroup]="step2Form" novalidate>
+        <div class="form-stack">
+          <p class="step-intro">
+            Rate each dimension from 1 (Very Poor) to 5 (Excellent). All four ratings are required.
+          </p>
+          @for (dim of ratingDimensions; track dim.key) {
+            <div class="form-field rating-row">
+              <div class="rating-label-col">
+                <label [for]="dim.key" class="field-label required">{{ dim.label }}</label>
+                <p class="field-hint">{{ dim.hint }}</p>
+              </div>
+              <div class="rating-input-col">
+                <p-rating
+                  [formControlName]="dim.key"
+                  [stars]="5"
+                  [attr.aria-label]="'Rate ' + dim.label"
+                />
+                @if (step2Form.value[dim.key]) {
+                  <span class="rating-text" aria-live="polite">
+                    {{ ratingLabels[step2Form.value[dim.key]] }}
+                  </span>
+                }
+              </div>
+              @if (fieldError(step2Form, dim.key); as err) {
+                <small class="field-error rating-error" role="alert">{{ err }}</small>
+              }
+            </div>
+          }
+        </div>
+      </form>
+    </p-card>
+  }
+
+  <!-- STEP 3: Detailed Feedback -->
+  @if (activeStep === 2) {
+    <p-card header="Detailed Feedback" styleClass="step-card">
+      <form [formGroup]="step3Form" novalidate>
+        <div class="form-stack">
+          <!-- Agreeing Drivers -->
+          <div class="form-field">
+            <label class="field-label" id="agreeing-drivers-label">Agreeing Drivers</label>
+            <p class="field-hint">
+              Select key drivers you believe accurately reflect this issuer's credit profile.
+            </p>
+            @if (availableDrivers.length === 0) {
+              <p class="field-hint muted">No key drivers available for this issuer.</p>
+            } @else {
+              <div class="driver-chips" role="group" aria-labelledby="agreeing-drivers-label">
+                @for (driver of availableDrivers; track driver.id) {
+                  <button
+                    type="button"
+                    class="driver-chip agree"
+                    [class.selected]="isAgreeingDriver(driver.id)"
+                    (click)="toggleAgreeingDriver(driver.id)"
+                    [attr.aria-pressed]="isAgreeingDriver(driver.id)"
+                  >
+                    @if (isAgreeingDriver(driver.id)) {
+                      <i class="pi pi-check" aria-hidden="true"></i>
+                    }
+                    {{ driver.title }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <p-divider />
+
+          <!-- Disagreeing Drivers -->
+          <div class="form-field">
+            <label class="field-label" id="disagreeing-drivers-label">Disagreeing Drivers</label>
+            <p class="field-hint">Select key drivers you believe are inaccurate or overstated.</p>
+            @if (availableDrivers.length === 0) {
+              <p class="field-hint muted">No key drivers available for this issuer.</p>
+            } @else {
+              <div class="driver-chips" role="group" aria-labelledby="disagreeing-drivers-label">
+                @for (driver of availableDrivers; track driver.id) {
+                  <button
+                    type="button"
+                    class="driver-chip disagree"
+                    [class.selected]="isDisagreeingDriver(driver.id)"
+                    (click)="toggleDisagreeingDriver(driver.id)"
+                    [attr.aria-pressed]="isDisagreeingDriver(driver.id)"
+                  >
+                    @if (isDisagreeingDriver(driver.id)) {
+                      <i class="pi pi-check" aria-hidden="true"></i>
+                    }
+                    {{ driver.title }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <p-divider />
+
+          <!-- Additional Factors -->
+          <div class="form-field">
+            <label for="additionalFactors" class="field-label">
+              Additional Factors
+              <span class="char-count" [class.near-limit]="additionalFactorsLength > 450">
+                {{ additionalFactorsLength }}/500
+              </span>
+              <span class="optional-tag">(optional)</span>
+            </label>
+            <p class="field-hint">
+              Any external conditions or macro factors not captured by the key drivers.
+            </p>
+            <textarea
+              id="additionalFactors"
+              pTextarea
+              formControlName="additionalFactors"
+              rows="3"
+              placeholder="e.g. Regulatory changes, geopolitical risks, sector-wide headwinds..."
+              class="w-full"
+              style="resize: vertical"
+              [class.p-invalid]="fieldError(step3Form, 'additionalFactors')"
+            ></textarea>
+            @if (fieldError(step3Form, 'additionalFactors'); as err) {
+              <small class="field-error" role="alert">{{ err }}</small>
+            }
+          </div>
+
+          <!-- General Comments -->
+          <div class="form-field">
+            <label for="generalComments" class="field-label">
+              General Comments
+              <span class="char-count" [class.near-limit]="generalCommentsLength > 900">
+                {{ generalCommentsLength }}/1000
+              </span>
+              <span class="optional-tag">(optional)</span>
+            </label>
+            <p class="field-hint">Any additional observations, methodology feedback, or context.</p>
+            <textarea
+              id="generalComments"
+              pTextarea
+              formControlName="generalComments"
+              rows="5"
+              placeholder="Any additional comments or context for your feedback..."
+              class="w-full"
+              style="resize: vertical"
+              [class.p-invalid]="fieldError(step3Form, 'generalComments')"
+            ></textarea>
+            @if (fieldError(step3Form, 'generalComments'); as err) {
+              <small class="field-error" role="alert">{{ err }}</small>
+            }
+          </div>
+        </div>
+      </form>
+    </p-card>
+  }
+
+  <!-- STEP 4: Review & Submit -->
+  @if (activeStep === 3) {
+    <p-card header="Review &amp; Submit" styleClass="step-card">
+      <div class="review-layout">
+        <!-- User Information -->
+        <div class="review-section">
+          <h4 class="review-section-title">
+            <i class="pi pi-user" aria-hidden="true"></i> User Information
+          </h4>
+          <div class="review-grid">
+            <span class="review-label">Name</span>
+            <span class="review-value">{{ step1Form.value.analystName }}</span>
+            <span class="review-label">Email</span>
+            <span class="review-value">{{ step1Form.value.analystEmail }}</span>
+            <span class="review-label">Role</span>
+            <span class="review-value">{{ getRoleLabel(step1Form.value.role) }}</span>
+            @if (step1Form.value.organization) {
+              <span class="review-label">Organization</span>
+              <span class="review-value">{{ step1Form.value.organization }}</span>
+            }
+          </div>
+        </div>
+
+        <p-divider />
+
+        <!-- Rating Feedback -->
+        <div class="review-section">
+          <h4 class="review-section-title">
+            <i class="pi pi-star" aria-hidden="true"></i> Rating Feedback
+          </h4>
+          <div class="review-grid">
+            @for (dim of ratingDimensions; track dim.key) {
+              <span class="review-label">{{ dim.label }}</span>
+              <span class="review-value">
+                {{ step2Form.value[dim.key] }}/5 — {{ ratingLabels[step2Form.value[dim.key]] }}
+              </span>
+            }
+          </div>
+        </div>
+
+        <p-divider />
+
+        <!-- Detailed Feedback -->
+        <div class="review-section">
+          <h4 class="review-section-title">
+            <i class="pi pi-comment" aria-hidden="true"></i> Detailed Feedback
+          </h4>
+          @if ((step3Form.value.agreeingDrivers?.length ?? 0) > 0) {
+            <div class="review-sub">
+              <strong>Agreeing Drivers:</strong>
+              <div class="review-chips">
+                @for (title of getDriverTitles(step3Form.value.agreeingDrivers); track title) {
+                  <p-tag [value]="title" severity="success" [rounded]="true" />
+                }
+              </div>
+            </div>
+          }
+          @if ((step3Form.value.disagreeingDrivers?.length ?? 0) > 0) {
+            <div class="review-sub">
+              <strong>Disagreeing Drivers:</strong>
+              <div class="review-chips">
+                @for (title of getDriverTitles(step3Form.value.disagreeingDrivers); track title) {
+                  <p-tag [value]="title" severity="danger" [rounded]="true" />
+                }
+              </div>
+            </div>
+          }
+          @if (step3Form.value.additionalFactors) {
+            <div class="review-sub">
+              <strong>Additional Factors:</strong>
+              <p class="review-text">{{ step3Form.value.additionalFactors }}</p>
+            </div>
+          }
+          @if (step3Form.value.generalComments) {
+            <div class="review-sub">
+              <strong>General Comments:</strong>
+              <p class="review-text">{{ step3Form.value.generalComments }}</p>
+            </div>
+          }
+          @if (
+            !step3Form.value.agreeingDrivers?.length &&
+            !step3Form.value.disagreeingDrivers?.length &&
+            !step3Form.value.additionalFactors &&
+            !step3Form.value.generalComments
+          ) {
+            <p class="review-empty">No detailed feedback provided.</p>
+          }
+        </div>
+
+        <p-divider />
+
+        <div class="submit-disclaimer">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          By submitting, you confirm this feedback represents your professional assessment.
+          Submissions are logged and attributed to your analyst ID.
+        </div>
+      </div>
+    </p-card>
+  }
+
+  <!-- Navigation -->
+  <div class="step-nav">
+    <div class="nav-left">
+      @if (activeStep > 0) {
+        <button
+          pButton
+          icon="pi pi-arrow-left"
+          label="Previous"
+          class="p-button-outlined p-button-secondary"
+          (click)="prevStep()"
+          [disabled]="isSubmitting"
+          aria-label="Go to previous step"
+        ></button>
+      }
+      <button
+        pButton
+        label="Cancel"
+        class="p-button-text p-button-secondary"
+        (click)="cancel()"
+        [disabled]="isSubmitting"
+        aria-label="Cancel and return to issuer detail"
+      ></button>
+    </div>
+
+    <div class="nav-right">
+      @if (activeStep < 3) {
+        <button
+          pButton
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          label="Next"
+          class="p-button-primary"
+          (click)="nextStep()"
+          [disabled]="isSubmitting"
+          [attr.aria-label]="'Proceed to step ' + (activeStep + 2)"
+        ></button>
+      }
+
+      @if (activeStep === 3) {
+        <button
+          pButton
+          icon="pi pi-send"
+          iconPos="right"
+          label="Submit Feedback"
+          class="p-button-success"
+          (click)="onSubmit()"
+          [disabled]="isSubmitting || submitAttempted"
+          [loading]="isSubmitting"
+          aria-label="Submit your feedback"
+        ></button>
+      }
+    </div>
+  </div>
+</div>

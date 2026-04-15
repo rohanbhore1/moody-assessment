@@ -1,0 +1,155 @@
+/* PrimeNG + PrimeIcons */
+@import 'primeicons/primeicons.css';
+
+/**
+ * CSS variable bridge: PrimeNG v21 Aura emits --p-* prefixed tokens.
+ * The application templates use the legacy --text-color / --surface-* naming.
+ * Define all legacy variables here so they resolve consistently whether or
+ * not the PrimeUIX runtime has injected its own tokens yet.
+ */
+:root {
+  /* Text */
+  --text-color: var(--p-text-color, #1e293b);
+  --text-color-secondary: var(--p-text-muted-color, #64748b);
+
+  /* Surfaces */
+  --surface-ground: var(--p-surface-50, #f8fafc);
+  --surface-card: var(--p-content-background, #ffffff);
+  --surface-border: var(--p-content-border-color, #e2e8f0);
+  --surface-50: var(--p-surface-50, #f8fafc);
+  --surface-100: var(--p-surface-100, #f1f5f9);
+  --surface-200: var(--p-surface-200, #e2e8f0);
+  --surface-300: var(--p-surface-300, #cbd5e1);
+  --surface-400: var(--p-surface-400, #94a3b8);
+
+  /* Brand */
+  --primary-color: var(--p-primary-color, #2563eb);
+  --primary-100: var(--p-primary-100, #dbeafe);
+  --primary-200: var(--p-primary-200, #bfdbfe);
+
+  /* Color palette */
+  --green-100: var(--p-green-100, #dcfce7);
+  --green-400: var(--p-green-400, #4ade80);
+  --green-500: var(--p-green-500, #22c55e);
+  --green-600: var(--p-green-600, #16a34a);
+  --green-700: var(--p-green-700, #15803d);
+  --red-100: var(--p-red-100, #fee2e2);
+  --red-200: var(--p-red-200, #fecaca);
+  --red-500: var(--p-red-500, #ef4444);
+  --red-700: var(--p-red-700, #b91c1c);
+  --blue-50: var(--p-blue-50, #eff6ff);
+  --blue-100: var(--p-blue-100, #dbeafe);
+  --blue-400: var(--p-blue-400, #60a5fa);
+  --blue-700: var(--p-blue-700, #1d4ed8);
+  --purple-50: var(--p-purple-50, #faf5ff);
+  --purple-200: var(--p-purple-200, #e9d5ff);
+  --purple-500: var(--p-purple-500, #a855f7);
+  --purple-700: var(--p-purple-700, #7e22ce);
+  --yellow-50: var(--p-yellow-50, #fefce8);
+  --yellow-100: var(--p-yellow-100, #fef9c3);
+  --yellow-200: var(--p-yellow-200, #fef08a);
+  --yellow-600: var(--p-yellow-600, #ca8a04);
+  --yellow-800: var(--p-yellow-800, #854d0e);
+  --orange-100: var(--p-orange-100, #ffedd5);
+  --orange-500: var(--p-orange-500, #f97316);
+  --orange-700: var(--p-orange-700, #c2410c);
+}
+
+/* Typography */
+html {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface-ground);
+  color: var(--text-color);
+}
+
+/* Text selection: always visible with sufficient contrast (WCAG AA) */
+::selection {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* Accessibility */
+:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* Ensure PrimeNG component text is always visible */
+.p-component {
+  color: inherit;
+}
+
+/* PrimeNG table: explicit text color so rows are always readable */
+.p-datatable .p-datatable-thead > tr > th {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  color: var(--text-color);
+}
+
+.p-datatable .p-datatable-tbody > tr {
+  transition: background 0.12s;
+  cursor: pointer;
+  color: var(--text-color);
+}
+
+.p-datatable .p-datatable-tbody > tr > td {
+  color: var(--text-color);
+}
+
+/* Fix PrimeNG timeline blank space: Aura sets min-height 5rem per event */
+.p-timeline .p-timeline-event {
+  min-height: auto !important;
+}
+
+/* PrimeNG progress bar variants */
+.driver-progress.p-progressbar .p-progressbar-value {
+  &.impact-positive {
+    background: var(--green-500);
+  }
+  &.impact-negative {
+    background: var(--red-500);
+  }
+}
+
+/* Utility */
+.w-full {
+  width: 100% !important;
+}
+
+/* Responsive visible helpers */
+@media (max-width: 575px) {
+  .hide-sm {
+    display: none !important;
+  }
+}
+
+/* Skip to main content for a11y */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 0;
+  padding: 0.75rem 1.5rem;
+  background: var(--primary-color);
+  color: #ffffff;
+  z-index: 9999;
+  font-weight: 600;
+  &:focus {
+    top: 0;
+  }
+}

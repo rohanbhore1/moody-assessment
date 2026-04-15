@@ -1,0 +1,33 @@
+<p-toast position="top-right" />
+
+@if (showNav) {
+  <nav class="app-navbar" role="navigation" aria-label="Main Navigation">
+    <div class="nav-brand">
+      <i class="pi pi-chart-line" aria-hidden="true"></i>
+      <span>Moody's Ratings</span>
+    </div>
+    <div class="nav-links">
+      <a routerLink="/dashboard" routerLinkActive="active" aria-label="Dashboard">
+        <i class="pi pi-th-large" aria-hidden="true"></i>
+        Dashboard
+      </a>
+    </div>
+    <div class="nav-user">
+      @if (auth.currentUser) {
+        <span class="user-name">{{ auth.currentUser.name }}</span>
+        <span class="user-role">{{ auth.currentUser.role }}</span>
+      }
+      <button
+        pButton
+        icon="pi pi-sign-out"
+        class="p-button-text p-button-secondary p-button-sm"
+        (click)="logout()"
+        aria-label="Log out"
+      ></button>
+    </div>
+  </nav>
+}
+
+<main class="app-main" id="main-content" tabindex="-1">
+  <router-outlet />
+</main>
